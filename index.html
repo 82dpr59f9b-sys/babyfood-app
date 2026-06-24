@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>離乳食きろく</title>
+<style>
+  :root{
+    --bg:#faf8f4; --card:#fffdf9; --ink:#41382f; --sub:#8c8175;
+    --line:#e9e2d6; --accent:#d98b5f; --accent-soft:#f6e8de;
+    --green:#7ba05b; --green-soft:#eaf1e1; --warn:#c9762f; --warn-soft:#fbeede;
+    --shadow:0 1px 3px rgba(80,60,40,.06);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+    font-size:16px; line-height:1.6;
+    padding-bottom:calc(74px + env(safe-area-inset-bottom));
+    -webkit-text-size-adjust:100%;
+  }
+  h1,h2,h3{font-weight:600; margin:0;}
+  .mincho{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;}
+
+  /* header */
+  header{
+    background:var(--bg); position:sticky; top:0; z-index:20;
+    padding:calc(14px + env(safe-area-inset-top)) 20px 12px;
+    border-bottom:1px solid var(--line);
+  }
+  header .title{font-size:20px; letter-spacing:.04em;}
+  header .sub{font-size:12px; color:var(--sub); margin-top:2px;}
+  header .age{font-size:12px; color:var(--accent); font-weight:600;}
+
+  main{padding:16px 16px 24px; max-width:560px; margin:0 auto;}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block; animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(4px);}to{opacity:1; transform:none;}}
+
+  /* card */
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:16px; box-shadow:var(--shadow); margin-bottom:14px;
+  }
+  .card h2{font-size:15px; margin-bottom:12px; display:flex; align-items:center; gap:6px;}
+
+  /* form */
+  label.f{display:block; font-size:12px; color:var(--sub); margin:10px 0 4px;}
+  input,select,textarea{
+    width:100%; font-size:16px; font-family:inherit; color:var(--ink);
+    background:#fff; border:1px solid var(--line); border-radius:10px;
+    padding:10px 12px; outline:none;
+  }
+  input:focus,select,textarea:focus{border-color:var(--accent);}
+  textarea{resize:vertical; min-height:54px;}
+  .row{display:flex; gap:8px;}
+  .row>*{flex:1;}
+
+  /* segmented */
+  .seg{display:flex; gap:6px; flex-wrap:wrap;}
+  .seg button{
+    flex:1; min-width:54px; border:1px solid var(--line); background:#fff;
+    border-radius:10px; padding:9px 4px; font-size:15px; color:var(--ink); cursor:pointer;
+  }
+  .seg button.on{background:var(--accent-soft); border-color:var(--accent); color:var(--accent); font-weight:600;}
+
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    background:var(--accent); color:#fff; border:none; border-radius:12px;
+    padding:13px 16px; font-size:16px; font-weight:600; width:100%; cursor:pointer;
+    margin-top:14px; font-family:inherit;
+  }
+  .btn:active{opacity:.85;}
+  .btn.ghost{background:#fff; color:var(--ink); border:1px solid var(--line); font-weight:500;}
+  .btn.sm{width:auto; padding:8px 14px; font-size:14px; margin:0;}
+
+  /* log timeline */
+  .daygroup{margin-bottom:18px;}
+  .daygroup .date{font-size:13px; color:var(--sub); font-weight:600; margin:0 4px 8px; display:flex; justify-content:space-between;}
+  .log{
+    background:var(--card); border:1px solid var(--line); border-radius:14px;
+    padding:12px 14px; margin-bottom:8px; display:flex; gap:12px; box-shadow:var(--shadow);
+  }
+  .log .time{font-size:12px; color:var(--accent); font-weight:600; min-width:34px; padding-top:2px;}
+  .log .body{flex:1; min-width:0;}
+  .log .content{font-size:15px; word-break:break-word;}
+  .log .memo{font-size:13px; color:var(--sub); margin-top:3px; word-break:break-word;}
+  .log .react{font-size:20px;}
+  .log .del{color:var(--sub); font-size:12px; background:none; border:none; cursor:pointer; padding:2px 4px;}
+
+  /* food list */
+  .stages{display:flex; gap:6px; overflow-x:auto; padding:2px 0 10px; -webkit-overflow-scrolling:touch;}
+  .stages button{
+    white-space:nowrap; border:1px solid var(--line); background:#fff; border-radius:20px;
+    padding:8px 14px; font-size:13px; color:var(--ink); cursor:pointer; flex-shrink:0;
+  }
+  .stages button.on{background:var(--accent); color:#fff; border-color:var(--accent);}
+  .stage-note{font-size:12px; color:var(--sub); margin:-4px 0 12px;}
+
+  .cat{font-size:12px; color:var(--accent); font-weight:600; margin:16px 4px 6px; letter-spacing:.04em;}
+  .food{
+    background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:11px 14px; margin-bottom:7px; display:flex; align-items:center; gap:10px; cursor:pointer;
+  }
+  .food.done{background:var(--green-soft); border-color:#cdddb8;}
+  .food .check{
+    width:22px; height:22px; border-radius:50%; border:2px solid var(--line);
+    flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:13px; color:#fff;
+  }
+  .food.done .check{background:var(--green); border-color:var(--green);}
+  .food .name{flex:1; font-size:15px;}
+  .food .meta{font-size:11px; color:var(--sub);}
+  .food .tag{font-size:10px; background:var(--warn-soft); color:var(--warn); padding:2px 6px; border-radius:6px; font-weight:600;}
+
+  /* first-food list */
+  .first{
+    background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:11px 14px; margin-bottom:7px; display:flex; align-items:center; gap:12px; box-shadow:var(--shadow);
+  }
+  .first .d{font-size:12px; color:var(--sub); min-width:56px;}
+  .first .n{flex:1; font-size:15px;}
+  .progress{font-size:13px; color:var(--sub); text-align:center; margin-bottom:14px;}
+  .progress b{color:var(--accent); font-size:22px;}
+
+  .empty{text-align:center; color:var(--sub); font-size:14px; padding:40px 20px;}
+  .empty .em{font-size:34px; display:block; margin-bottom:8px;}
+
+  .disclaimer{font-size:11px; color:var(--sub); line-height:1.7; margin-top:20px; padding:0 4px;}
+
+  /* sheet (modal) */
+  .sheet-bg{position:fixed; inset:0; background:rgba(50,40,30,.4); z-index:50; display:none; align-items:flex-end; justify-content:center;}
+  .sheet-bg.open{display:flex;}
+  .sheet{
+    background:var(--bg); width:100%; max-width:560px; border-radius:22px 22px 0 0;
+    padding:20px 20px calc(24px + env(safe-area-inset-bottom)); animation:up .25s ease;
+    max-height:88vh; overflow-y:auto;
+  }
+  @keyframes up{from{transform:translateY(40px); opacity:.5;}to{transform:none; opacity:1;}}
+  .sheet h3{font-size:18px; margin-bottom:4px;}
+  .sheet .sh-sub{font-size:12px; color:var(--sub); margin-bottom:10px;}
+  .grab{width:40px; height:4px; background:var(--line); border-radius:4px; margin:0 auto 14px;}
+
+  /* bottom nav */
+  nav{
+    position:fixed; bottom:0; left:0; right:0; z-index:30;
+    background:rgba(250,248,244,.94); backdrop-filter:blur(10px);
+    border-top:1px solid var(--line); display:flex;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  nav button{
+    flex:1; background:none; border:none; padding:9px 0 8px; cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; gap:2px; color:var(--sub); font-family:inherit;
+  }
+  nav button .ic{font-size:21px;}
+  nav button span{font-size:10px;}
+  nav button.on{color:var(--accent);}
+  .toast{
+    position:fixed; bottom:90px; left:50%; transform:translateX(-50%);
+    background:var(--ink); color:#fff; padding:10px 18px; border-radius:20px; font-size:13px;
+    z-index:60; opacity:0; transition:opacity .3s; pointer-events:none; white-space:nowrap;
+  }
+  .toast.show{opacity:.95;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title mincho" id="hdrTitle">離乳食きろく</div>
+  <div class="sub" id="hdrSub">きょうのごはん、ひとつずつ。</div>
+</header>
+
+<main>
+  <!-- ===== きろく ===== -->
+  <section class="tab-panel active" id="tab-log">
+    <div class="card">
+      <h2>🍚 きょうの記録</h2>
+      <div class="row">
+        <div><label class="f">日付</label><input type="date" id="logDate"></div>
+        <div><label class="f">時間帯</label>
+          <div class="seg" id="logTime">
+            <button data-v="朝">朝</button>
+            <button data-v="昼">昼</button>
+            <button data-v="夕">夕</button>
+            <button data-v="他">他</button>
+          </div>
+        </div>
+      </div>
+      <label class="f">たべたもの</label>
+      <textarea id="logContent" placeholder="例）10倍がゆ、にんじんペースト、豆腐"></textarea>
+      <label class="f">ようす</label>
+      <div class="seg" id="logReact">
+        <button data-v="😋">😋 よく食べた</button>
+        <button data-v="🙂">🙂 ふつう</button>
+        <button data-v="😣">😣 いやがった</button>
+      </div>
+      <label class="f">メモ（任意）</label>
+      <textarea id="logMemo" placeholder="量・体調・気づいたことなど"></textarea>
+      <button class="btn" id="saveLog">記録する</button>
+    </div>
+    <div id="logList"></div>
+  </section>
+
+  <!-- ===== はじめて ===== -->
+  <section class="tab-panel" id="tab-first">
+    <div class="card" style="text-align:center;">
+      <h2 style="justify-content:center;">🌱 はじめて食べた食材</h2>
+      <div class="progress" id="firstProgress"></div>
+      <div style="font-size:12px; color:var(--sub); line-height:1.7;">
+        新しい食材は<b>1日1種類・少量から</b>。<br>万一に備え、平日の午前中だと安心です。
+      </div>
+    </div>
+    <div id="firstList"></div>
+  </section>
+
+  <!-- ===== 食材リスト ===== -->
+  <section class="tab-panel" id="tab-foods">
+    <div class="stages" id="stageTabs"></div>
+    <div class="stage-note" id="stageNote"></div>
+    <input type="search" id="foodSearch" placeholder="🔍 食材をさがす" style="margin-bottom:8px;">
+    <div id="foodList"></div>
+    <button class="btn ghost sm" id="addFoodBtn" style="width:100%; margin-top:6px;">＋ 食材を追加する</button>
+    <p class="disclaimer">
+      ※月齢の目安は一般的な情報です。進め方やかたさ・量はお子さんの様子に合わせてください。
+      アレルギーや進め方に不安があるときは、かかりつけ医や保健センターにご相談を。<br>
+      ※<b>はちみつは満1歳まで絶対にNG</b>（乳児ボツリヌス症のため）。
+    </p>
+  </section>
+
+  <!-- ===== せってい ===== -->
+  <section class="tab-panel" id="tab-set">
+    <div class="card">
+      <h2>👶 赤ちゃんの設定</h2>
+      <label class="f">ニックネーム（任意）</label>
+      <input type="text" id="babyName" placeholder="例）ちびちゃん">
+      <label class="f">お誕生日（月齢の表示に使います）</label>
+      <input type="date" id="babyBday">
+      <button class="btn" id="saveBaby">保存する</button>
+    </div>
+    <div class="card">
+      <h2>💾 バックアップ</h2>
+      <p style="font-size:13px; color:var(--sub); margin:0 0 4px;">
+        記録はこのiPhoneの中だけに保存されます。万一に備え、ときどき書き出して保管してください。
+      </p>
+      <button class="btn ghost" id="exportBtn">記録を書き出す（バックアップ）</button>
+      <button class="btn ghost" id="importBtn">バックアップを読み込む</button>
+      <input type="file" id="importFile" accept="application/json,.json" style="display:none;">
+    </div>
+    <p class="disclaimer">離乳食きろく ・ データは端末内のみ・外部送信なし</p>
+  </section>
+</main>
+
+<nav>
+  <button class="on" data-tab="log"><span class="ic">🍚</span><span>きろく</span></button>
+  <button data-tab="first"><span class="ic">🌱</span><span>はじめて</span></button>
+  <button data-tab="foods"><span class="ic">📖</span><span>食材リスト</span></button>
+  <button data-tab="set"><span class="ic">⚙️</span><span>設定</span></button>
+</nav>
+
+<!-- record-tried sheet -->
+<div class="sheet-bg" id="triedSheet">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3 id="triedName"></h3>
+    <div class="sh-sub" id="triedSub"></div>
+    <label class="f">はじめて食べた日</label>
+    <input type="date" id="triedDate">
+    <label class="f">ようす</label>
+    <div class="seg" id="triedReact">
+      <button data-v="😋">😋 元気</button>
+      <button data-v="🙂">🙂 ふつう</button>
+      <button data-v="😣">😣 気になる</button>
+    </div>
+    <label class="f">メモ（任意）</label>
+    <textarea id="triedMemo" placeholder="発疹なし／少し残した など"></textarea>
+    <button class="btn" id="triedSave">記録する</button>
+    <button class="btn ghost sm" id="triedRemove" style="width:100%; margin-top:8px; display:none;">記録を取り消す</button>
+    <button class="btn ghost sm" id="triedCancel" style="width:100%; margin-top:8px;">閉じる</button>
+  </div>
+</div>
+
+<!-- add-food sheet -->
+<div class="sheet-bg" id="addSheet">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3>食材を追加</h3>
+    <div class="sh-sub">リストにない食材を自分で追加できます。</div>
+    <label class="f">食材名</label>
+    <input type="text" id="newFoodName" placeholder="例）そらまめ">
+    <label class="f">時期</label>
+    <select id="newFoodStage"></select>
+    <label class="f">分類</label>
+    <select id="newFoodCat"></select>
+    <button class="btn" id="newFoodSave">追加する</button>
+    <button class="btn ghost sm" id="newFoodCancel" style="width:100%; margin-top:8px;">閉じる</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* ---------- データ定義 ---------- */
+const STAGES = [
+  {key:0, label:"初期 5〜6か月", short:"初期", note:"ゴックン期。なめらかにすりつぶした状態（ポタージュ〜ヨーグルト状）。"},
+  {key:1, label:"中期 7〜8か月", short:"中期", note:"モグモグ期。舌でつぶせるかたさ（豆腐くらい）。1日2回食に。"},
+  {key:2, label:"後期 9〜11か月", short:"後期", note:"カミカミ期。歯ぐきでつぶせるかたさ（バナナくらい）。1日3回食に。"},
+  {key:3, label:"完了期 12〜18か月", short:"完了", note:"パクパク期。歯ぐきで噛めるかたさ（肉だんごくらい）。手づかみも◎。"}
+];
+const CATS = ["主食・炭水化物","野菜・果物","たんぱく質","乳製品・卵","その他"];
+
+// stage: 食べ始めの目安  / a:アレルギー特定原材料等で初回注意
+const FOODS = [
+  // 初期
+  {n:"10倍がゆ（米）",s:0,c:0},{n:"パンがゆ",s:0,c:0,a:1},{n:"うどん（やわらか）",s:0,c:0,a:1},
+  {n:"にんじん",s:0,c:1},{n:"かぼちゃ",s:0,c:1},{n:"さつまいも",s:0,c:1},{n:"じゃがいも",s:0,c:1},
+  {n:"ほうれん草",s:0,c:1},{n:"大根",s:0,c:1},{n:"かぶ",s:0,c:1},{n:"トマト",s:0,c:1},
+  {n:"ブロッコリー",s:0,c:1},{n:"玉ねぎ",s:0,c:1},{n:"キャベツ",s:0,c:1},{n:"白菜",s:0,c:1},
+  {n:"バナナ",s:0,c:1},{n:"りんご",s:0,c:1},{n:"いちご",s:0,c:1},{n:"みかん",s:0,c:1},
+  {n:"豆腐",s:0,c:2,a:1},{n:"しらす（塩抜き）",s:0,c:2},{n:"たい（白身魚）",s:0,c:2},
+  {n:"ひらめ",s:0,c:2},{n:"かれい",s:0,c:2},
+
+  // 中期
+  {n:"7倍がゆ",s:1,c:0},{n:"オートミール",s:1,c:0},{n:"そうめん",s:1,c:0,a:1},{n:"食パン",s:1,c:0,a:1},
+  {n:"なす",s:1,c:1},{n:"ピーマン",s:1,c:1},{n:"きゅうり",s:1,c:1},{n:"とうもろこし",s:1,c:1},
+  {n:"アスパラ",s:1,c:1},{n:"オクラ",s:1,c:1},{n:"小松菜",s:1,c:1},{n:"もも",s:1,c:1},
+  {n:"すいか",s:1,c:1},{n:"なし",s:1,c:1},
+  {n:"鶏ささみ",s:1,c:2},{n:"鶏むね肉",s:1,c:2},{n:"まぐろ",s:1,c:2},{n:"かつお",s:1,c:2},
+  {n:"卵黄",s:1,c:3,a:1},{n:"納豆",s:1,c:2,a:1},{n:"ツナ（水煮）",s:1,c:2},
+  {n:"高野豆腐",s:1,c:2,a:1},{n:"きなこ",s:1,c:2,a:1},
+  {n:"プレーンヨーグルト",s:1,c:3,a:1},{n:"カッテージチーズ",s:1,c:3,a:1},{n:"牛乳（調理用）",s:1,c:3,a:1},
+
+  // 後期
+  {n:"5倍がゆ〜軟飯",s:2,c:0},{n:"パスタ",s:2,c:0,a:1},{n:"コーンフレーク（無糖）",s:2,c:0},
+  {n:"ごぼう",s:2,c:1},{n:"れんこん",s:2,c:1},{n:"しいたけ",s:2,c:1},{n:"えのき",s:2,c:1},
+  {n:"わかめ",s:2,c:1},{n:"ひじき",s:2,c:1},{n:"ぶどう",s:2,c:1},{n:"キウイ",s:2,c:1,a:1},{n:"柿",s:2,c:1},
+  {n:"鶏もも肉",s:2,c:2},{n:"豚赤身肉",s:2,c:2},{n:"牛赤身肉",s:2,c:2,a:1},{n:"鮭",s:2,c:2,a:1},
+  {n:"さば",s:2,c:2,a:1},{n:"全卵",s:2,c:3,a:1},{n:"レバー",s:2,c:2},{n:"厚揚げ",s:2,c:2,a:1},
+  {n:"粉チーズ",s:2,c:3,a:1},{n:"プロセスチーズ",s:2,c:3,a:1},
+
+  // 完了期
+  {n:"軟飯〜ごはん",s:3,c:0},{n:"中華麺",s:3,c:0,a:1},
+  {n:"えび",s:3,c:2,a:1},{n:"かに",s:3,c:2,a:1},{n:"いか",s:3,c:2,a:1},{n:"たこ",s:3,c:2,a:1},
+  {n:"あさり",s:3,c:2,a:1},{n:"ぶり",s:3,c:2,a:1},{n:"さんま",s:3,c:2},
+  {n:"ハム・ウインナー（無添加少量）",s:3,c:2,a:1},
+  {n:"牛乳（飲用）",s:3,c:3,a:1},{n:"パイナップル",s:3,c:1},{n:"グレープフルーツ",s:3,c:1},
+  {n:"はちみつ（1歳から！）",s:3,c:4}
+];
+
+/* ---------- 状態 ---------- */
+const KEY = "babyfood_v1";
+let state = load();
+
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return { baby:{name:"", bday:""}, logs:[], tried:{}, custom:[] };
+}
+let saveTimer=null;
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch(e){ toast("保存できませんでした"); }
+}
+
+function allFoods(){
+  const custom = (state.custom||[]).map(f=>({...f, custom:true}));
+  return FOODS.concat(custom);
+}
+
+/* ---------- 月齢 ---------- */
+function monthsOld(){
+  if(!state.baby.bday) return null;
+  const b = new Date(state.baby.bday), n = new Date();
+  let m = (n.getFullYear()-b.getFullYear())*12 + (n.getMonth()-b.getMonth());
+  if(n.getDate() < b.getDate()) m--;
+  return m;
+}
+function currentStage(){
+  const m = monthsOld();
+  if(m===null) return null;
+  if(m<5) return -1;          // まだ
+  if(m<=6) return 0;
+  if(m<=8) return 1;
+  if(m<=11) return 2;
+  return 3;
+}
+
+/* ---------- ヘッダ ---------- */
+function renderHeader(){
+  const name = state.baby.name?.trim();
+  document.getElementById("hdrTitle").textContent = name ? name+"の離乳食" : "離乳食きろく";
+  const m = monthsOld();
+  let sub = "きょうのごはん、ひとつずつ。";
+  if(m!==null && m>=0){
+    const y=Math.floor(m/12), mm=m%12;
+    const age = (y>0? y+"歳":"") + (mm>0? mm+"か月":(y>0?"":"0か月"));
+    const st = currentStage();
+    const stName = st>=0 ? "・"+STAGES[st].short+"ごろ" : "";
+    sub = `生後 ${age}${stName}`;
+  }
+  document.getElementById("hdrSub").textContent = sub;
+}
+
+/* ---------- きろくタブ ---------- */
+let logTime="朝", logReact="";
+function initLogForm(){
+  document.getElementById("logDate").value = todayStr();
+  setSeg("logTime","朝",v=>logTime=v);
+  setSeg("logReact","",v=>logReact=v);
+  logTime="朝"; logReact="";
+}
+document.getElementById("saveLog").onclick = ()=>{
+  const date = document.getElementById("logDate").value || todayStr();
+  const content = document.getElementById("logContent").value.trim();
+  const memo = document.getElementById("logMemo").value.trim();
+  if(!content){ toast("たべたものを入力してね"); return; }
+  state.logs.push({id:uid(), date, time:logTime, content, react:logReact, memo});
+  save();
+  document.getElementById("logContent").value="";
+  document.getElementById("logMemo").value="";
+  setSeg("logReact","",v=>logReact=v); logReact="";
+  renderLogs();
+  toast("記録しました 🍚");
+};
+
+const TIME_ORDER={"朝":0,"昼":1,"夕":2,"他":3};
+function renderLogs(){
+  const box = document.getElementById("logList");
+  if(!state.logs.length){
+    box.innerHTML = `<div class="empty"><span class="em">🥄</span>まだ記録がありません。<br>上のフォームから最初の一口を残しましょう。</div>`;
+    return;
+  }
+  const byDate={};
+  state.logs.forEach(l=>{ (byDate[l.date]=byDate[l.date]||[]).push(l); });
+  const dates = Object.keys(byDate).sort().reverse();
+  let html="";
+  dates.forEach(d=>{
+    const items = byDate[d].sort((a,b)=>(TIME_ORDER[a.time]??9)-(TIME_ORDER[b.time]??9));
+    html += `<div class="daygroup"><div class="date"><span>${fmtDate(d)}</span><span>${items.length}回</span></div>`;
+    items.forEach(l=>{
+      html += `<div class="log">
+        <div class="time">${l.time}</div>
+        <div class="body">
+          <div class="content">${esc(l.content)}</div>
+          ${l.memo?`<div class="memo">${esc(l.memo)}</div>`:""}
+        </div>
+        <div style="text-align:right;">
+          <div class="react">${l.react||""}</div>
+          <button class="del" data-del="${l.id}">削除</button>
+        </div>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+  box.innerHTML = html;
+  box.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
+    if(confirm("この記録を削除しますか？")){
+      state.logs = state.logs.filter(x=>x.id!==b.dataset.del);
+      save(); renderLogs();
+    }
+  });
+}
+
+/* ---------- 食材リストタブ ---------- */
+let activeStage = 0;
+function renderStageTabs(){
+  const box=document.getElementById("stageTabs");
+  box.innerHTML = STAGES.map(s=>`<button data-st="${s.key}">${s.label}</button>`).join("");
+  box.querySelectorAll("button").forEach(b=>b.onclick=()=>{ activeStage=+b.dataset.st; renderFoods(); });
+}
+function renderFoods(){
+  document.querySelectorAll("#stageTabs button").forEach(b=>b.classList.toggle("on", +b.dataset.st===activeStage));
+  document.getElementById("stageNote").textContent = STAGES[activeStage].note;
+  const q = document.getElementById("foodSearch").value.trim();
+  const list = allFoods().filter(f=> q ? f.n.includes(q) : f.s===activeStage);
+  const box = document.getElementById("foodList");
+  if(!list.length){ box.innerHTML = `<div class="empty"><span class="em">🔍</span>見つかりませんでした。</div>`; return; }
+  let html="";
+  CATS.forEach((cat,ci)=>{
+    const items = list.filter(f=>f.c===ci);
+    if(!items.length) return;
+    html += `<div class="cat">${cat}</div>`;
+    items.forEach(f=>{
+      const t = state.tried[f.n];
+      html += `<div class="food ${t?'done':''}" data-food="${esc(f.n)}">
+        <div class="check">${t?'✓':''}</div>
+        <div class="name">${esc(f.n)}</div>
+        ${f.a?'<span class="tag">初回注意</span>':''}
+        <span class="meta">${t? fmtDate(t.date)+(t.react||'') : (q? STAGES[f.s].short : 'タップで記録')}</span>
+      </div>`;
+    });
+  });
+  box.innerHTML = html;
+  box.querySelectorAll("[data-food]").forEach(el=>el.onclick=()=>openTried(el.dataset.food));
+}
+document.getElementById("foodSearch").oninput = renderFoods;
+
+/* ---------- 記録シート ---------- */
+let triedName="", triedReact="";
+function openTried(name){
+  triedName = name;
+  const f = allFoods().find(x=>x.n===name);
+  const t = state.tried[name];
+  document.getElementById("triedName").textContent = name;
+  document.getElementById("triedSub").textContent =
+    (f? STAGES[f.s].label+"ごろから" : "") + (f && f.a? "　⚠ はじめては少量から" : "");
+  document.getElementById("triedDate").value = t? t.date : todayStr();
+  document.getElementById("triedMemo").value = t? (t.memo||"") : "";
+  triedReact = t? (t.react||"") : "";
+  setSeg("triedReact", triedReact, v=>triedReact=v);
+  document.getElementById("triedRemove").style.display = t? "block":"none";
+  openSheet("triedSheet");
+}
+document.getElementById("triedSave").onclick=()=>{
+  state.tried[triedName] = {
+    date: document.getElementById("triedDate").value || todayStr(),
+    react: triedReact,
+    memo: document.getElementById("triedMemo").value.trim()
+  };
+  save(); closeSheet("triedSheet"); renderFoods(); renderFirst();
+  toast("はじめて記録、おめでとう 🌱");
+};
+document.getElementById("triedRemove").onclick=()=>{
+  delete state.tried[triedName];
+  save(); closeSheet("triedSheet"); renderFoods(); renderFirst();
+  toast("取り消しました");
+};
+document.getElementById("triedCancel").onclick=()=>closeSheet("triedSheet");
+
+/* ---------- はじめてタブ ---------- */
+function renderFirst(){
+  const names = Object.keys(state.tried);
+  const total = FOODS.length;
+  document.getElementById("firstProgress").innerHTML =
+    `これまでに <b>${names.length}</b> 種類クリア`;
+  const box = document.getElementById("firstList");
+  if(!names.length){
+    box.innerHTML = `<div class="empty"><span class="em">🌱</span>まだ記録がありません。<br>「食材リスト」から食べた食材をタップしてみましょう。</div>`;
+    return;
+  }
+  const arr = names.map(n=>({n, ...state.tried[n]}))
+    .sort((a,b)=> (b.date||"").localeCompare(a.date||""));
+  box.innerHTML = arr.map(t=>`
+    <div class="first">
+      <div class="d">${fmtDate(t.date)}</div>
+      <div class="n">${esc(t.n)}</div>
+      <div style="font-size:20px;">${t.react||""}</div>
+    </div>
+    ${t.memo?`<div style="font-size:12px;color:var(--sub);margin:-4px 4px 9px 60px;">${esc(t.memo)}</div>`:""}
+  `).join("");
+}
+
+/* ---------- 食材追加シート ---------- */
+function initAddSheet(){
+  document.getElementById("newFoodStage").innerHTML = STAGES.map(s=>`<option value="${s.key}">${s.label}</option>`).join("");
+  document.getElementById("newFoodCat").innerHTML = CATS.map((c,i)=>`<option value="${i}">${c}</option>`).join("");
+}
+document.getElementById("addFoodBtn").onclick=()=>{
+  document.getElementById("newFoodName").value="";
+  document.getElementById("newFoodStage").value=activeStage;
+  openSheet("addSheet");
+};
+document.getElementById("newFoodSave").onclick=()=>{
+  const n=document.getElementById("newFoodName").value.trim();
+  if(!n){ toast("食材名を入力してね"); return; }
+  if(allFoods().some(f=>f.n===n)){ toast("もうリストにあります"); return; }
+  state.custom = state.custom||[];
+  state.custom.push({n, s:+document.getElementById("newFoodStage").value, c:+document.getElementById("newFoodCat").value});
+  save(); closeSheet("addSheet");
+  activeStage=+document.getElementById("newFoodStage").value;
+  document.getElementById("foodSearch").value="";
+  renderFoods(); toast("追加しました");
+};
+document.getElementById("newFoodCancel").onclick=()=>closeSheet("addSheet");
+
+/* ---------- 設定 ---------- */
+function initSet(){
+  document.getElementById("babyName").value = state.baby.name||"";
+  document.getElementById("babyBday").value = state.baby.bday||"";
+}
+document.getElementById("saveBaby").onclick=()=>{
+  state.baby.name = document.getElementById("babyName").value.trim();
+  state.baby.bday = document.getElementById("babyBday").value;
+  save(); renderHeader(); renderStageToCurrent(); toast("保存しました 👶");
+};
+document.getElementById("exportBtn").onclick=()=>{
+  const blob = new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url; a.download=`離乳食きろく_${todayStr()}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast("書き出しました 💾");
+};
+document.getElementById("importBtn").onclick=()=>document.getElementById("importFile").click();
+document.getElementById("importFile").onchange=(e)=>{
+  const file=e.target.files[0]; if(!file) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const data=JSON.parse(r.result);
+      if(!data || typeof data!=="object" || !("logs" in data)) throw 0;
+      if(confirm("今の記録に上書きして読み込みます。よろしいですか？")){
+        state=data;
+        state.baby=state.baby||{name:"",bday:""};
+        state.logs=state.logs||[]; state.tried=state.tried||{}; state.custom=state.custom||[];
+        save(); refreshAll(); toast("読み込みました ✨");
+      }
+    }catch(err){ toast("ファイルを読み込めませんでした"); }
+    e.target.value="";
+  };
+  r.readAsText(file);
+};
+
+/* ---------- 共通ユーティリティ ---------- */
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function todayStr(){ const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function pad(n){ return String(n).padStart(2,"0"); }
+function esc(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function fmtDate(s){
+  if(!s) return "";
+  const [y,m,d]=s.split("-").map(Number);
+  const w=["日","月","火","水","木","金","土"][new Date(y,m-1,d).getDay()];
+  const t=todayStr();
+  if(s===t) return "きょう";
+  return `${m}/${d}(${w})`;
+}
+function setSeg(id, val, cb){
+  const box=document.getElementById(id);
+  box.querySelectorAll("button").forEach(b=>{
+    b.classList.toggle("on", b.dataset.v===val);
+    b.onclick=()=>{
+      box.querySelectorAll("button").forEach(x=>x.classList.remove("on"));
+      b.classList.add("on"); cb(b.dataset.v);
+    };
+  });
+}
+let toastTimer=null;
+function toast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove("show"),1800);
+}
+function openSheet(id){ document.getElementById(id).classList.add("open"); }
+function closeSheet(id){ document.getElementById(id).classList.remove("open"); }
+document.querySelectorAll(".sheet-bg").forEach(bg=>{
+  bg.onclick=(e)=>{ if(e.target===bg) bg.classList.remove("open"); };
+});
+
+/* ---------- タブ切替 ---------- */
+document.querySelectorAll("nav button").forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll("nav button").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on");
+    document.querySelectorAll(".tab-panel").forEach(p=>p.classList.remove("active"));
+    document.getElementById("tab-"+b.dataset.tab).classList.add("active");
+    window.scrollTo(0,0);
+  };
+});
+
+function renderStageToCurrent(){
+  const st=currentStage();
+  if(st!==null && st>=0){ activeStage=st; renderStageTabs(); renderFoods(); }
+}
+function refreshAll(){
+  renderHeader(); renderLogs(); renderFirst();
+  renderStageTabs(); renderFoods(); initSet();
+}
+
+/* ---------- 起動 ---------- */
+initLogForm();
+initAddSheet();
+const st0=currentStage(); if(st0!==null && st0>=0) activeStage=st0;
+refreshAll();
+</script>
+</body>
+</html>
